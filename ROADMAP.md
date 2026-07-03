@@ -70,13 +70,13 @@ Preparatory work: no iOS build target yet, but the code shape stops assuming mac
 | ✅ 1 | **Wrap Sparkle** in `#if os(macOS)` — imports, delegate extension, `updaterController`, `UpdateButton`, `SettingsView`'s `updater:` param, `UpdatesSettingsTab` | `HDrezkaApp.swift`, `SettingsView.swift`, `UpdateButton.swift` |
 | ✅ 2 | **Downloader split** — old `Downloader` class → `MacDownloader`; new `Downloader.swift` is a typealias to the platform impl; `IOSDownloader.swift` skeleton added | `Core/Downloader.swift`, `Core/MacDownloader.swift`, `Core/IOSDownloader.swift` |
 | ✅ 3 | **iOS Downloader implementation** — full URLSession background session, multi-URL fallback, pause/resume via resumeData, HDrezka User-Agent + cookies, `PersistedDownload` SwiftData model for relaunch rehydration, auto-advance to next episode, `URLError → Aria2ErrorCode` mapping to reuse existing localized strings, `StatusResult` gains a memberwise init so `Download.progress` and `DownloadsView` keep working unchanged | `Core/IOSDownloader.swift`, `Domain/Entities/Aria2.swift`, `Domain/Entities/PersistedDownload.swift`, `Core/Container.swift` |
+| ✅ 4 | **iOS build target lands** — `SUPPORTED_PLATFORMS = iphoneos iphonesimulator macosx`, `TARGETED_DEVICE_FAMILY = 1,2`, Sparkle gets `platformFilters=(macos,)`, LicensesList adds `.iOS(.v17)`, sandbox/entitlements settings SDK-scoped, AppDelegate split (macOS `NSApplicationDelegate` keeps Sparkle wiring; iOS `UIApplicationDelegate` handles background URLSession completion). `HDrezkaApp` body forked so iOS renders an `IOSPlaceholderView` until Sequence 5. Cross-platform typealiases `PlatformFont/PlatformColor` land in `Utils.swift`. `Const.deviceUUID` and `Const.userAgent` gain iOS branches. Presentations + AppKit-touching utils wrapped `#if os(macOS)`. Both destinations build clean. | `project.pbxproj`, `HDrezkaApp.swift`, `Core/*`, `Utils/*`, `Presentations/**` |
 
 ### Planned
 
 | # | Sequence | Effort | Files |
 |---|-----|--------|-------|
-| ⏳ 4 | **Add iOS build target** — update `SUPPORTED_PLATFORMS`, iOS Info.plist variant with `UIFileSharingEnabled=true`, `LSSupportsOpeningDocumentsInPlace=true`, `UIBackgroundModes: [fetch, processing]`; iOS-only AppDelegate for `application(_:handleEventsForBackgroundURLSession:completionHandler:)` wiring `IOSDownloader.backgroundCompletionHandler`. Verify a first successful iOS Simulator build. | 1 day | `HDrezka.xcodeproj/project.pbxproj`, `Info-iOS.plist`, `AppDelegate` split |
-| ⏳ 5 | **AppKit/UIKit interop pass** — wrap or replace: `NSApp`/`NSWindow`/`NSViewRepresentable`/`NSHostingView` refs, `NSImage`/`NSColor`/`NSFont` in utils + `NSAttributedString` for comments + About panel, `NSCursor` in `PlayerViewModel`, `NSWorkspace.shared.urlForApplication`/`open`/`activateFileViewerSelecting`, `.onHover`/`.onContinuousHover` → `.hoverEffect()` (iPad) + press states, `WindowAccessor` + `WindowDragGesture` + `.allowsWindowActivationEvents`, `dismissWindow` → `dismiss`. | 2–3 days | `Utils/*`, `PlayerViewModel`, `DetailsView`, `HDrezkaApp` |
+| ⏳ 5 | **iOS UI port** — rebuild the presentation layer for iOS: navigation via `NavigationStack` + `TabView(.sidebarAdaptable)` (iPhone tabs + iPad sidebar for free), replace `NSWorkspace` app-open calls with `UIApplication.shared.open` variants, port comment attributed text using the new `PlatformFont/PlatformColor` shims, drop `.onHover`/`.onContinuousHover` in favor of `.hoverEffect()` + press states, iOS AboutSheet replacing `NSApp.orderFrontStandardAboutPanel`, wrap the in-app Settings in a `NavigationStack` destination instead of the macOS `Settings` scene. | 2–3 days | `Presentations/**`, `Utils/*`, `HDrezkaApp.swift` |
 | ⏳ 6 | **Scene / navigation restructure** — `MenuBarExtra` (Downloads UI) becomes a tab or drawer on iOS; `Settings` scene → in-app `NavigationStack` destination; secondary `Window(...)` scenes (player, image viewer, licenses) → `.fullScreenCover` on iPhone / independent `WindowGroup` on iPadOS 16+; strip `.commands` on iOS. | 3 days | `HDrezkaApp.swift`, `ContentView.swift`, all `Sheets/*` |
 | ⏳ 7 | **Player: `AVPlayerViewController` for iOS** (and the macOS `AVPlayerView` rewrite from Phase A #2). Wrapped via `UIViewControllerRepresentable` on iOS. Free PiP / AirPlay / subtitle menu / Now Playing. | 1–2 days | `Player/PlayerView.swift`, `Player/CustomAVPlayerView.swift` (rename + split) |
 | ⏳ 8 | **External players/downloaders filter** — iOS supports Infuse and VLC via URL schemes; drop IINA / MPV / Folx / Motrix from the iOS list. | 0.5 day | `Domain/Entities/ExternalPlayers.swift`, `Domain/Entities/ExternalDownloaders.swift`, `Sheets/OpenExternalPlayerSheetView.swift`, `Sheets/DownloadSheetView.swift` |
@@ -128,8 +128,7 @@ No jailbreak required. Aria2 is not shipped in the iOS binary — the URLSession
 | macOS audit fixes (10–19) + Settings HIG rewrite | ✅ | `cab8624` |
 | Sparkle wrapped + Downloader split (Seq 1+2) | ✅ | `6ceae56` |
 | iOS Downloader implemented (Seq 3) | ✅ | `8b980a0` |
-| iOS build target lands (Seq 4) | ⏳ | — |
-| AppKit → cross-platform utils (Seq 5) | ⏳ | — |
-| Scene / navigation restructure (Seq 6) | ⏳ | — |
-| Player rewrite (Seq 7) | ⏳ | — |
+| iOS build target lands (Seq 4) | ✅ | `5d933c8` |
+| iOS UI port (Seq 5) | ⏳ | — |
+| Player rewrite for iOS + macOS `AVPlayerView` | ⏳ | — |
 | First iPhone install via Sideloadly | 🎯 | — |
