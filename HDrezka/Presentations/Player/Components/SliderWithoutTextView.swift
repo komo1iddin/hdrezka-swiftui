@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct SliderWithoutTextView<T: BinaryFloatingPoint>: View {
@@ -86,3 +87,5 @@ struct SliderWithoutTextView<T: BinaryFloatingPoint>: View {
         ((localRealProgress + localTempProgress) * (inRange.upperBound - inRange.lowerBound)) + inRange.lowerBound
     }
 }
+
+#endif

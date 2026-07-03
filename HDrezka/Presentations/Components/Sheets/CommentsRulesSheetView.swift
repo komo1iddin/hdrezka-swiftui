@@ -1,3 +1,4 @@
+#if os(macOS)
 import Defaults
 import FirebaseAnalytics
 import SwiftUI
@@ -152,3 +153,5 @@ struct CommentsRulesSheetView: View {
         .analyticsScreen(name: "comments_rules_sheet", class: "CommentsRulesSheetView")
     }
 }
+
+#endif

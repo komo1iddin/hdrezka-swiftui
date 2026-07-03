@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Defaults
 import FactoryKit
@@ -482,3 +483,5 @@ struct SignUpSheetView: View {
             .store(in: &subscriptions)
     }
 }
+
+#endif

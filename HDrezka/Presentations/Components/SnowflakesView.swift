@@ -1,3 +1,4 @@
+#if os(macOS)
 import Algorithms
 import SwiftUI
 
@@ -64,3 +65,5 @@ struct SnowflakesView: NSViewRepresentable {
 
     func updateNSView(_: SnowflakesEmitterView, context _: Context) {}
 }
+
+#endif

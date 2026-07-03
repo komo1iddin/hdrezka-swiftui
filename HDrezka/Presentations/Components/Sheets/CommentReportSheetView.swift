@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import FactoryKit
 import FirebaseAnalytics
@@ -243,3 +244,5 @@ struct CommentReportSheetView: View {
         }
     }
 }
+
+#endif

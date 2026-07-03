@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct ErrorPaginationStateView: View {
@@ -33,3 +34,5 @@ struct ErrorPaginationStateView: View {
         .padding(.horizontal, 36)
     }
 }
+
+#endif

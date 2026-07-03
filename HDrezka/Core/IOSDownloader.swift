@@ -433,6 +433,7 @@ final class IOSDownloader: NSObject {
 
     // MARK: - Private: persistence
 
+    @MainActor
     private func persistSelectPosition(data: DownloadData) {
         let modelContext = modelContainer.mainContext
         let existing = try? modelContext.fetch(FetchDescriptor<SelectPosition>(predicate: nil))
@@ -476,6 +477,7 @@ final class IOSDownloader: NSObject {
         }
     }
 
+    @MainActor
     private func rehydrate(existingTasks: [URLSessionTask]) {
         let ctx = modelContainer.mainContext
         guard let records = try? ctx.fetch(FetchDescriptor<PersistedDownload>()) else { return }

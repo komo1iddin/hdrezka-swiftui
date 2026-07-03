@@ -1,3 +1,4 @@
+#if os(macOS)
 import Kingfisher
 import SwiftUI
 
@@ -104,3 +105,5 @@ struct WatchingLaterCardView: View {
         .disabled(movie.watchLaterId.id == nil)
     }
 }
+
+#endif

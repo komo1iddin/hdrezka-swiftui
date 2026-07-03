@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct LoadingStateView: View {
@@ -6,3 +7,5 @@ struct LoadingStateView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+#endif

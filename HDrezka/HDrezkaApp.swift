@@ -12,50 +12,45 @@ import SwiftData
 import SwiftUI
 import UserNotifications
 
-class AppDelegate: NSObject, NSApplicationDelegate {
-    private let updateNotificationIdentifier = "UpdateCheck".base64Decoded
+private func configureFirebaseIfAvailable() {
+    if Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil,
+       let appID = Bundle.main.object(forInfoDictionaryKey: "GOOGLE_APP_ID") as? String ?? readGoogleAppID(),
+       !appID.hasPrefix("1:000000000000")
+    {
+        FirebaseApp.configure()
+        Crashlytics.crashlytics().setUserID(Const.deviceUUID)
+        Analytics.setUserID(Const.deviceUUID)
 
-    #if os(macOS)
+        #if DEBUG
+            Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
+            FirebaseConfiguration.shared.setLoggerLevel(.min)
+            Analytics.setAnalyticsCollectionEnabled(false)
+        #endif
+    }
+}
+
+private func readGoogleAppID() -> String? {
+    guard let url = Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist"),
+          let data = try? Data(contentsOf: url),
+          let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+    else { return nil }
+    return dict["GOOGLE_APP_ID"] as? String
+}
+
+#if os(macOS)
+class AppDelegate: NSObject, NSApplicationDelegate {
+    let updateNotificationIdentifier = "UpdateCheck".base64Decoded
     var updaterController: SPUStandardUpdaterController!
-    #endif
 
     override init() {
         super.init()
-
-        #if os(macOS)
         updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
-        #endif
     }
 
     func applicationDidFinishLaunching(_: Notification) {
         UNUserNotificationCenter.current().delegate = self
-
-        UserDefaults.standard.register(
-            defaults: ["NSApplicationCrashOnExceptions": true],
-        )
-
-        if Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil,
-           let appID = Bundle.main.object(forInfoDictionaryKey: "GOOGLE_APP_ID") as? String ?? readGoogleAppID(),
-           !appID.hasPrefix("1:000000000000")
-        {
-            FirebaseApp.configure()
-            Crashlytics.crashlytics().setUserID(Const.deviceUUID)
-            Analytics.setUserID(Const.deviceUUID)
-
-            #if DEBUG
-                Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
-                FirebaseConfiguration.shared.setLoggerLevel(.min)
-                Analytics.setAnalyticsCollectionEnabled(false)
-            #endif
-        }
-    }
-
-    private func readGoogleAppID() -> String? {
-        guard let url = Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
-        else { return nil }
-        return dict["GOOGLE_APP_ID"] as? String
+        UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
+        configureFirebaseIfAvailable()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
@@ -78,6 +73,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Downloader.shared.terminate()
     }
 }
+#else
+import UIKit
+
+class AppDelegate: NSObject, UIApplicationDelegate {
+    let updateNotificationIdentifier = "UpdateCheck".base64Decoded
+
+    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        configureFirebaseIfAvailable()
+        return true
+    }
+
+    /// Wire the system-provided completion handler to our background URLSession
+    /// so iOS can finalize background downloads and put us back to sleep.
+    func application(_: UIApplication, handleEventsForBackgroundURLSession _: String, completionHandler: @escaping () -> Void) {
+        IOSDownloader.shared.backgroundCompletionHandler = completionHandler
+    }
+}
+#endif
 
 extension AppDelegate: UNUserNotificationCenterDelegate {
     func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -159,7 +173,11 @@ extension AppDelegate: SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
 
 @main
 struct HDrezkaApp: App {
+    #if os(macOS)
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    #else
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    #endif
     @State private var appState: AppState = .shared
     @State private var downloader: Downloader = .shared
     @State private var cookiesManager: CookiesManager = .shared
@@ -186,6 +204,7 @@ struct HDrezkaApp: App {
     }
 
     var body: some Scene {
+        #if os(macOS)
         WindowGroup {
             ContentView()
                 .environment(appState)
@@ -280,8 +299,19 @@ struct HDrezkaApp: App {
         .windowResizability(.contentMinSize)
         .commands(content: customCommands)
         .commands(content: removed)
+        #else
+        WindowGroup {
+            IOSPlaceholderView()
+                .environment(appState)
+                .environment(downloader)
+                .environment(cookiesManager)
+                .preferredColorScheme(theme.scheme)
+        }
+        .modelContainer(modelContainer)
+        #endif
     }
 
+    #if os(macOS)
     @CommandsBuilder
     func customCommands() -> some Commands {
         CommandGroup(replacing: .appSettings) {
@@ -366,4 +396,24 @@ struct HDrezkaApp: App {
             Image(nsImage: NSImage(resource: .barIcon).resized(to: CGSize(width: 18, height: 18)))
         }
     }
+    #endif
 }
+
+#if os(iOS)
+struct IOSPlaceholderView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "hourglass")
+                .font(.system(size: 60))
+                .foregroundStyle(.tint)
+            Text(verbatim: "HDrezka")
+                .font(.largeTitle.weight(.semibold))
+            Text(verbatim: "iOS UI landing in Sequence 5.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding()
+    }
+}
+#endif

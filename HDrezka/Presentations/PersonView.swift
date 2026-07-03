@@ -1,3 +1,4 @@
+#if os(macOS)
 import Defaults
 import Kingfisher
 import SwiftUI
@@ -334,3 +335,5 @@ struct PersonView: View {
         }
     }
 }
+
+#endif

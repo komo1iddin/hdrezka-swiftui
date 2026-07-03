@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -20,3 +21,4 @@ struct WindowAccessor: NSViewRepresentable {
 
     func updateNSView(_: NSView, context _: Context) {}
 }
+#endif

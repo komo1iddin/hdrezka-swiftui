@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import SwiftUI
 
@@ -53,3 +54,5 @@ struct DownloadsView: View {
         .frame(minHeight: 100, maxHeight: 200)
     }
 }
+
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import Defaults
 import SwiftUI
 
@@ -88,3 +89,5 @@ struct SearchView: View {
         }
     }
 }
+
+#endif

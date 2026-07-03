@@ -1,3 +1,4 @@
+#if os(macOS)
 import LicensesList
 import SwiftUI
 
@@ -108,3 +109,5 @@ struct LicensesView: View {
         }
     }
 }
+
+#endif

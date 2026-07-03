@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import SwiftUI
 
@@ -71,3 +72,5 @@ struct MiddleControlsView: View {
         .opacity(viewModel.isMaskShow ? 1 : 0)
     }
 }
+
+#endif

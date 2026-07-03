@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct NextTimerView: View {
@@ -52,3 +53,5 @@ struct NextTimerView: View {
         }
     }
 }
+
+#endif

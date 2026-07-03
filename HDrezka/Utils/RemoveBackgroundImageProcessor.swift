@@ -1,3 +1,4 @@
+#if os(macOS)
 import CoreImage.CIFilterBuiltins
 import Kingfisher
 import SwiftUI
@@ -70,3 +71,5 @@ private extension CIImage {
         return filter.outputImage
     }
 }
+
+#endif

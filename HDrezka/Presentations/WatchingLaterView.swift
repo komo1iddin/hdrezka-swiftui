@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Defaults
 import FactoryKit
@@ -107,3 +108,5 @@ struct WatchingLaterView: View {
         .background(.background)
     }
 }
+
+#endif

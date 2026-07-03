@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 final class SpoilerEmitterView: NSView {
@@ -65,3 +66,5 @@ struct SpoilerView: NSViewRepresentable {
         nsView.setBirthRate(Float(nsView.bounds.width * nsView.bounds.height * 0.2))
     }
 }
+
+#endif

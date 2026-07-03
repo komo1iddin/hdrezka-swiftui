@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Defaults
 import FactoryKit
@@ -866,3 +867,5 @@ struct DownloadSheetView: View {
         }
     }
 }
+
+#endif

@@ -32,6 +32,7 @@ enum Theme: Int, CaseIterable, Identifiable, Defaults.Serializable {
         }
     }
 
+    #if os(macOS)
     var nsAppearance: NSAppearance? {
         switch self {
         case .system:
@@ -42,4 +43,5 @@ enum Theme: Int, CaseIterable, Identifiable, Defaults.Serializable {
             NSAppearance(named: .darkAqua)
         }
     }
+    #endif
 }

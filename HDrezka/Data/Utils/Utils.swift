@@ -6,6 +6,15 @@ import FirebaseCrashlytics
 import Foundation
 import SwiftSoup
 import SwiftUI
+#if os(macOS)
+import AppKit
+typealias PlatformFont = NSFont
+typealias PlatformColor = NSColor
+#else
+import UIKit
+typealias PlatformFont = UIFont
+typealias PlatformColor = UIColor
+#endif
 
 extension SwiftSoup.Document {
     func checker() throws -> SwiftSoup.Document {
@@ -163,23 +172,35 @@ class AttributedTextStyle {
         strikethrough: Bool = false,
         link: String? = nil
     ) {
-        var font = NSFont.systemFont(ofSize: 13)
-        let fontManager = NSFontManager.shared
+        var font = PlatformFont.systemFont(ofSize: 13)
 
+        #if os(macOS)
+        let fontManager = NSFontManager.shared
         if bold {
             font = fontManager.convert(font, toHaveTrait: .boldFontMask)
         }
-
         if italic {
             font = fontManager.convert(font, toHaveTrait: .italicFontMask)
         }
+        #else
+        var traits: UIFontDescriptor.SymbolicTraits = font.fontDescriptor.symbolicTraits
+        if bold { traits.insert(.traitBold) }
+        if italic { traits.insert(.traitItalic) }
+        if let descriptor = font.fontDescriptor.withSymbolicTraits(traits) {
+            font = UIFont(descriptor: descriptor, size: 0)
+        }
+        #endif
 
         self.font(font, underline, strikethrough, link)
     }
 
-    func font(_ font: NSFont, _ underline: Bool, _ strikethrough: Bool, _ link: String?) {
+    func font(_ font: PlatformFont, _ underline: Bool, _ strikethrough: Bool, _ link: String?) {
         attributes[.font] = font
-        attributes[.foregroundColor] = NSColor.labelColor
+        #if os(macOS)
+        attributes[.foregroundColor] = PlatformColor.labelColor
+        #else
+        attributes[.foregroundColor] = PlatformColor.label
+        #endif
 
         if underline {
             attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
@@ -191,7 +212,7 @@ class AttributedTextStyle {
 
         if let link {
             attributes[.link] = link
-            attributes[.foregroundColor] = NSColor(Color.accentColor)
+            attributes[.foregroundColor] = PlatformColor(Color.accentColor)
         }
 
         let paragraphStyle = NSMutableParagraphStyle()

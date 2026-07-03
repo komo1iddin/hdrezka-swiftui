@@ -32,7 +32,9 @@ class AppState {
 
     var selectedTab: Tabs = .home
 
+    #if os(macOS)
     var window: NSWindow?
+    #endif
 
     private func setSheet(_ sheet: ActiveSheet, to isPresented: Bool) {
         if isPresented {
@@ -138,6 +140,7 @@ enum Tabs: Hashable, Identifiable, CaseIterable, View {
     }
 
     var body: some View {
+        #if os(macOS)
         NavigationStack {
             switch self {
             case .home:
@@ -172,6 +175,9 @@ enum Tabs: Hashable, Identifiable, CaseIterable, View {
                     .analyticsScreen(name: name, class: className)
             }
         }
+        #else
+        EmptyView()
+        #endif
     }
 
     var id: Self {
@@ -237,6 +243,7 @@ enum Destinations: Hashable, Identifiable {
     }
 }
 
+#if os(macOS)
 extension View {
     func destinations() -> some View {
         navigationDestination(for: Destinations.self) { destination in
@@ -281,3 +288,4 @@ extension View {
         }
     }
 }
+#endif

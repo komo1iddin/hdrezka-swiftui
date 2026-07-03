@@ -1,3 +1,4 @@
+#if os(macOS)
 import FirebaseAnalytics
 import SwiftUI
 
@@ -116,3 +117,5 @@ struct ScheduleSheetView: View {
         }
     }
 }
+
+#endif

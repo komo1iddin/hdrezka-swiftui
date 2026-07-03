@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import SwiftUI
 
@@ -16,3 +17,5 @@ struct GlowImageView: View {
         }
     }
 }
+
+#endif

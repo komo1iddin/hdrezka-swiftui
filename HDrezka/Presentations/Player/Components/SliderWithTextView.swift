@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVFoundation
 import Kingfisher
 import SwiftUI
@@ -192,3 +193,5 @@ extension BinaryFloatingPoint {
         return formatter.string(from: TimeInterval(self)) ?? ""
     }
 }
+
+#endif

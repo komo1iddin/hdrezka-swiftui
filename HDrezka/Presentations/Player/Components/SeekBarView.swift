@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import SwiftUI
 
@@ -24,3 +25,5 @@ struct SeekBarView: View {
             .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
     }
 }
+
+#endif

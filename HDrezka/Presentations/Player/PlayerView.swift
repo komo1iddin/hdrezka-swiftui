@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import Combine
 import Defaults
@@ -230,3 +231,5 @@ struct PlayerView: View {
         .allowsWindowActivationEvents()
     }
 }
+
+#endif

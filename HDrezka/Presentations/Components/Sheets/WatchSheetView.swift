@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Defaults
 import FactoryKit
@@ -674,3 +675,5 @@ struct WatchSheetView: View {
         }
     }
 }
+
+#endif

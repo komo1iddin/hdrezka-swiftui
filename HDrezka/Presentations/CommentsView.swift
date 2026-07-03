@@ -1,3 +1,4 @@
+#if os(macOS)
 import Algorithms
 import Combine
 import Defaults
@@ -629,3 +630,5 @@ struct CommentsView: View {
         }
     }
 }
+
+#endif

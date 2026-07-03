@@ -1,3 +1,4 @@
+#if os(macOS)
 import Defaults
 import SwiftUI
 
@@ -155,3 +156,5 @@ struct ListView: View {
         .background(.background)
     }
 }
+
+#endif

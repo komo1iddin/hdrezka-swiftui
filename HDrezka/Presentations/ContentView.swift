@@ -1,3 +1,4 @@
+#if os(macOS)
 import Alamofire
 import Combine
 import Defaults
@@ -200,3 +201,5 @@ struct ContentView: View {
         }
     }
 }
+
+#endif

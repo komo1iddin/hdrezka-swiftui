@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import FactoryKit
 import FirebaseAnalytics
@@ -268,3 +269,5 @@ struct SeriesUpdatesSheetView: View {
         }
     }
 }
+
+#endif

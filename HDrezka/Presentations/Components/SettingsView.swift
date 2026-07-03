@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVFoundation
 import Defaults
 import Kingfisher
@@ -372,4 +373,6 @@ private struct UpdatesSettingsTab: View {
         .formStyle(.grouped).settingsTabFrame()
     }
 }
+#endif
+
 #endif

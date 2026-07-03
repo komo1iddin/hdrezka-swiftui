@@ -2,6 +2,11 @@ import Alamofire
 import Defaults
 import Foundation
 import SwiftUI
+#if os(macOS)
+import IOKit
+#else
+import UIKit
+#endif
 
 class Const {
     static let mirror = URL(string: "https://hdrzk.org/")!
@@ -29,7 +34,11 @@ class Const {
         let appName = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "HDrezka"
         let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         let appBundle = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        #if os(macOS)
         let osName = "macOS"
+        #else
+        let osName = "iOS"
+        #endif
         let osVersion = ProcessInfo.processInfo.operatingSystemVersion
 
         var size = 0
@@ -42,6 +51,7 @@ class Const {
     }
 
     static var deviceUUID: String {
+        #if os(macOS)
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
         if service != 0 {
             defer { IOObjectRelease(service) }
@@ -50,6 +60,11 @@ class Const {
                 return uuid.uppercased()
             }
         }
+        #else
+        if let vendor = UIDevice.current.identifierForVendor?.uuidString, !vendor.isEmpty {
+            return vendor.uppercased()
+        }
+        #endif
 
         if let uuid = Defaults[.deviceUUID], !uuid.isEmpty {
             return uuid.uppercased()

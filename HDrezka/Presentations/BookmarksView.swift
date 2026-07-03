@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Defaults
 import FactoryKit
@@ -334,3 +335,5 @@ struct BookmarksView: View {
         .background(.background)
     }
 }
+
+#endif

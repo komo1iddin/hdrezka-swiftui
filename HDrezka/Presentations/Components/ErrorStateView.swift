@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct ErrorStateView: View {
@@ -29,3 +30,5 @@ struct ErrorStateView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+#endif

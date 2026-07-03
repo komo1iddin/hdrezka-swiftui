@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 extension NSImage {
@@ -22,3 +23,4 @@ extension NSImage {
         return tinted
     }
 }
+#endif

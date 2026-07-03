@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Defaults
 import FactoryKit
@@ -261,3 +262,5 @@ struct SignInSheetView: View {
             .store(in: &subscriptions)
     }
 }
+
+#endif

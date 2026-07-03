@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import FactoryKit
 import FirebaseAnalytics
@@ -241,3 +242,5 @@ struct BookmarksSheetView: View {
             .store(in: &subscriptions)
     }
 }
+
+#endif

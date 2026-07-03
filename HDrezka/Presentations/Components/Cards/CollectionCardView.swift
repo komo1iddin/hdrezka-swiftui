@@ -1,3 +1,4 @@
+#if os(macOS)
 import Kingfisher
 import SwiftUI
 
@@ -45,3 +46,5 @@ struct CollectionCardView: View {
         .buttonStyle(.plain)
     }
 }
+
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import SwiftUI
 
@@ -20,3 +21,5 @@ struct CustomAVPlayerView: NSViewRepresentable {
         playerLayer.frame = nsView.bounds
     }
 }
+
+#endif

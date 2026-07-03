@@ -10,6 +10,7 @@ let package = Package(
     name: "LicensesList",
     platforms: [
         .macOS(.v15),
+        .iOS(.v17),
     ],
     products: [
         .library(

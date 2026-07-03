@@ -1,3 +1,4 @@
+#if os(macOS)
 import Algorithms
 import SwiftUI
 
@@ -86,3 +87,5 @@ class Snowflakes {
         }
     }
 }
+
+#endif

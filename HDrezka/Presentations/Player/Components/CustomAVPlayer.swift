@@ -1,3 +1,4 @@
+#if os(macOS)
 import Alamofire
 import AVFoundation
 import Defaults
@@ -218,3 +219,5 @@ private final class FallbackInterceptor: RequestInterceptor {
         completion(.retry)
     }
 }
+
+#endif

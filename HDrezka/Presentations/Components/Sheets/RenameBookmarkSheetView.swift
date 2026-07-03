@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import FactoryKit
 import FirebaseAnalytics
@@ -212,3 +213,5 @@ struct RenameBookmarkSheetView: View {
             .store(in: &subscriptions)
     }
 }
+
+#endif

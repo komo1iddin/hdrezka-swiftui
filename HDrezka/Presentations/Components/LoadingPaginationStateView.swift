@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct LoadingPaginationStateView: View {
@@ -13,3 +14,5 @@ struct LoadingPaginationStateView: View {
         .padding(.horizontal, 36)
     }
 }
+
+#endif

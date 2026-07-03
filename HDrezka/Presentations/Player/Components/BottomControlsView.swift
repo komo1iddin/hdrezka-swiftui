@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import Defaults
 import SwiftUI
@@ -174,3 +175,5 @@ struct BottomControlsView: View {
         .opacity(viewModel.isMaskShow ? 1 : 0)
     }
 }
+
+#endif

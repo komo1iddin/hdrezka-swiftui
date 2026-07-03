@@ -1,3 +1,4 @@
+#if os(macOS)
 import Defaults
 import SwiftUI
 
@@ -139,3 +140,5 @@ struct HomeView: View {
         }
     }
 }
+
+#endif

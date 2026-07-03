@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import Combine
 import Defaults
@@ -96,7 +97,9 @@ class PlayerViewModel {
     private var delayHide: DispatchWorkItem?
     private(set) var subtitlesOptions: [AVMediaSelectionOption] = []
     private(set) var thumbnails: WebVTT?
+    #if os(macOS)
     var window: NSWindow?
+    #endif
     private(set) var rate: Float = Defaults[.rate]
     private(set) var isMuted: Bool = Defaults[.isMuted]
     private(set) var volume: Float = Defaults[.volume]
@@ -840,11 +843,13 @@ class PlayerViewModel {
     }
 
     func showCursor(_ isShowed: Bool = true) {
+        #if os(macOS)
         if isShowed {
             NSCursor.unhide()
         } else {
             NSCursor.setHiddenUntilMouseMoves(true)
         }
+        #endif
     }
 
     func prevTrack() {
@@ -987,3 +992,5 @@ class PlayerViewModel {
         }
     }
 }
+
+#endif

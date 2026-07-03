@@ -1,3 +1,4 @@
+#if os(macOS)
 import Defaults
 import Flow
 import SwiftUI
@@ -165,3 +166,5 @@ struct CategoriesView: View {
         }
     }
 }
+
+#endif

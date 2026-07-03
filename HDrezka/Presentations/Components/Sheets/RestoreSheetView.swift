@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import FactoryKit
 import FirebaseAnalytics
@@ -226,3 +227,5 @@ struct RestoreSheetView: View {
             .store(in: &subscriptions)
     }
 }
+
+#endif

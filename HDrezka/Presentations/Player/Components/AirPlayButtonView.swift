@@ -1,3 +1,4 @@
+#if os(macOS)
 import AVKit
 import SwiftUI
 
@@ -42,3 +43,5 @@ struct AirPlayButtonView: NSViewRepresentable {
         }
     }
 }
+
+#endif

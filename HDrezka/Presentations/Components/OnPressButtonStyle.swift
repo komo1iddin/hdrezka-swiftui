@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 struct OnPressButtonStyle: ButtonStyle {
@@ -14,3 +15,5 @@ struct OnPressButtonStyle: ButtonStyle {
             }
     }
 }
+
+#endif

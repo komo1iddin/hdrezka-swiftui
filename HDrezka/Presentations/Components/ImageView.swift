@@ -1,3 +1,4 @@
+#if os(macOS)
 import Kingfisher
 import SwiftUI
 
@@ -84,3 +85,5 @@ struct ImageView: View {
             }
     }
 }
+
+#endif
