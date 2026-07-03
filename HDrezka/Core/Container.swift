@@ -5,7 +5,7 @@ import SwiftData
 
 extension Container {
     var modelContainer: Factory<ModelContainer> {
-        self { try! ModelContainer(for: PlayerPosition.self, SelectPosition.self) }.singleton
+        self { try! ModelContainer(for: PlayerPosition.self, SelectPosition.self, PersistedDownload.self) }.singleton
     }
 }
 

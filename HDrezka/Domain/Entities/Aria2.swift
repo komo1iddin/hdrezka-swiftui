@@ -310,6 +310,22 @@ struct StatusResult: Codable, Hashable {
             status = .waiting
         }
     }
+
+    init(
+        gid: String,
+        status: Status,
+        totalLength: Int64,
+        completedLength: Int64,
+        downloadSpeed: Int,
+        errorCode: Int? = nil,
+    ) {
+        self.gid = gid
+        self.status = status
+        self.totalLength = totalLength
+        self.completedLength = completedLength
+        self.downloadSpeed = downloadSpeed
+        self.errorCode = errorCode
+    }
 }
 
 enum Status: String, Decodable {
