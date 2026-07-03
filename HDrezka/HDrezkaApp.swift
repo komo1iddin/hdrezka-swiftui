@@ -5,19 +5,26 @@ import FirebaseAnalytics
 import FirebaseCore
 import FirebaseCrashlytics
 import Kingfisher
+#if os(macOS)
 import Sparkle
+#endif
 import SwiftData
 import SwiftUI
 import UserNotifications
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     private let updateNotificationIdentifier = "UpdateCheck".base64Decoded
+
+    #if os(macOS)
     var updaterController: SPUStandardUpdaterController!
+    #endif
 
     override init() {
         super.init()
 
+        #if os(macOS)
         updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
+        #endif
     }
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -78,35 +85,47 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     }
 
     func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.notification.request.identifier == updateNotificationIdentifier, response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+        #if os(macOS)
+        if response.notification.request.identifier == updateNotificationIdentifier,
+           response.actionIdentifier == UNNotificationDefaultActionIdentifier {
             updaterController.checkForUpdates(nil)
-        } else {
-            let userInfo = response.notification.request.content.userInfo
+            completionHandler()
+            return
+        }
+        #endif
 
-            switch response.actionIdentifier {
-            case "cancel":
-                if let gid = userInfo["gid"] as? String {
-                    Downloader.shared.remove(gid)
-                }
-            case "open":
-                if let url = userInfo["url"] as? String, let fileUrl = URL(string: url), fileUrl.isFileURL {
-                    NSWorkspace.shared.activateFileViewerSelecting([fileUrl])
-                }
-            case "retry":
-                if let retryData = userInfo["data"] as? Data, let data = try? JSONDecoder().decode(DownloadData.self, from: retryData) {
-                    Downloader.shared.download(data)
-                }
-            case "need_premium":
-                NSWorkspace.shared.open((!Defaults.Keys.mirror.isDefaultValue ? Defaults[.mirror] : Const.redirectMirror).appending(path: "payments", directoryHint: .notDirectory))
-            default:
-                break
+        let userInfo = response.notification.request.content.userInfo
+
+        switch response.actionIdentifier {
+        case "cancel":
+            if let gid = userInfo["gid"] as? String {
+                Downloader.shared.remove(gid)
             }
+        case "open":
+            #if os(macOS)
+            if let url = userInfo["url"] as? String, let fileUrl = URL(string: url), fileUrl.isFileURL {
+                NSWorkspace.shared.activateFileViewerSelecting([fileUrl])
+            }
+            #endif
+        case "retry":
+            if let retryData = userInfo["data"] as? Data, let data = try? JSONDecoder().decode(DownloadData.self, from: retryData) {
+                Downloader.shared.download(data)
+            }
+        case "need_premium":
+            #if os(macOS)
+            NSWorkspace.shared.open((!Defaults.Keys.mirror.isDefaultValue ? Defaults[.mirror] : Const.redirectMirror).appending(path: "payments", directoryHint: .notDirectory))
+            #else
+            UIApplication.shared.open((!Defaults.Keys.mirror.isDefaultValue ? Defaults[.mirror] : Const.redirectMirror).appending(path: "payments", directoryHint: .notDirectory))
+            #endif
+        default:
+            break
         }
 
         completionHandler()
     }
 }
 
+#if os(macOS)
 extension AppDelegate: SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     func updater(_: SPUUpdater, willScheduleUpdateCheckAfterDelay _: TimeInterval) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.badge, .alert, .sound]) { _, _ in }
@@ -136,6 +155,7 @@ extension AppDelegate: SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [updateNotificationIdentifier])
     }
 }
+#endif
 
 @main
 struct HDrezkaApp: App {
@@ -224,11 +244,19 @@ struct HDrezkaApp: App {
         .commands(content: removed)
 
         Settings {
+            #if os(macOS)
             SettingsView(updater: delegate.updaterController.updater)
                 .environment(downloader)
                 .environment(cookiesManager)
                 .preferredColorScheme(theme.scheme)
                 .analyticsScreen(name: "settings", class: "SettingsView")
+            #else
+            SettingsView()
+                .environment(downloader)
+                .environment(cookiesManager)
+                .preferredColorScheme(theme.scheme)
+                .analyticsScreen(name: "settings", class: "SettingsView")
+            #endif
         }
         .modelContainer(modelContainer)
         .windowResizability(.contentSize)
@@ -262,7 +290,9 @@ struct HDrezkaApp: App {
             }
             .keyboardShortcut(",", modifiers: .command)
 
+            #if os(macOS)
             UpdateButton(updater: delegate.updaterController.updater)
+            #endif
 
             Button {
                 openWindow(id: "licenses")

@@ -1,16 +1,22 @@
 import AVFoundation
 import Defaults
 import Kingfisher
+#if os(macOS)
 import Sparkle
+#endif
 import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
+    #if os(macOS)
     private let updater: SPUUpdater
 
     init(updater: SPUUpdater) {
         self.updater = updater
     }
+    #else
+    init() {}
+    #endif
 
     var body: some View {
         TabView {
@@ -34,10 +40,12 @@ struct SettingsView: View {
                     Label("key.settings.tab.storage", systemImage: "internaldrive")
                 }
 
+            #if os(macOS)
             UpdatesSettingsTab(updater: updater)
                 .tabItem {
                     Label("key.settings.tab.updates", systemImage: "arrow.triangle.2.circlepath")
                 }
+            #endif
         }
     }
 }
@@ -321,6 +329,7 @@ private struct StorageSettingsTab: View {
 
 // MARK: - Updates
 
+#if os(macOS)
 private struct UpdatesSettingsTab: View {
     private let updater: SPUUpdater
 
@@ -363,3 +372,4 @@ private struct UpdatesSettingsTab: View {
         .formStyle(.grouped).settingsTabFrame()
     }
 }
+#endif

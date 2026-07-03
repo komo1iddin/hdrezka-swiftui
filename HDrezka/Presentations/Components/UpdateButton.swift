@@ -1,3 +1,4 @@
+#if os(macOS)
 import Combine
 import Sparkle
 import SwiftUI
@@ -28,3 +29,4 @@ struct UpdateButton: View {
         }
     }
 }
+#endif
