@@ -6,30 +6,322 @@ import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
+    private let updater: SPUUpdater
+
+    init(updater: SPUUpdater) {
+        self.updater = updater
+    }
+
+    var body: some View {
+        TabView {
+            GeneralSettingsTab()
+                .tabItem {
+                    Label("key.settings.tab.general", systemImage: "gearshape")
+                }
+
+            PlaybackSettingsTab()
+                .tabItem {
+                    Label("key.settings.tab.playback", systemImage: "play.rectangle")
+                }
+
+            DownloadsSettingsTab()
+                .tabItem {
+                    Label("key.settings.tab.downloads", systemImage: "arrow.down.circle")
+                }
+
+            StorageSettingsTab()
+                .tabItem {
+                    Label("key.settings.tab.storage", systemImage: "internaldrive")
+                }
+
+            UpdatesSettingsTab(updater: updater)
+                .tabItem {
+                    Label("key.settings.tab.updates", systemImage: "arrow.triangle.2.circlepath")
+                }
+        }
+    }
+}
+
+private extension View {
+    func settingsTabFrame() -> some View {
+        frame(width: 520)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - General
+
+private struct GeneralSettingsTab: View {
     @Default(.mirror) private var mirror
-    @Default(.isLoggedIn) private var isLoggedIn
+    @Default(.theme) private var theme
+    @Default(.snow) private var snow
+    @Default(.forceSnow) private var forceSnow
+
+    @Environment(CookiesManager.self) private var cookiesManager
+
+    @State private var host: String = ""
+    @State private var hostValid: Bool?
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent {
+                    HStack(spacing: 6) {
+                        Group {
+                            if let currentHost = mirror.host() {
+                                TextField("", text: $host, prompt: Text(currentHost))
+                            } else {
+                                TextField("", text: $host)
+                            }
+                        }
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .frame(minWidth: 200)
+
+                        if hostValid == true {
+                            Button("key.settings.apply", action: applyMirror)
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                        }
+
+                        if !_mirror.isDefaultValue {
+                            Button {
+                                cookiesManager.setMirror(_mirror.defaultValue)
+                                hostValid = nil
+                                host = ""
+                            } label: {
+                                Image(systemName: "gobackward")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("key.settings.reset")
+                        }
+                    }
+                } label: {
+                    Text("key.mirror")
+                }
+            } header: {
+                Text("key.settings.section.mirror")
+            } footer: {
+                Text("key.settings.mirror.footer")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("key.settings.section.appearance") {
+                Picker("key.theme", selection: $theme) {
+                    ForEach(Theme.allCases) { theme in
+                        Text(theme.localizedKey).tag(theme)
+                    }
+                }
+            }
+
+            Section {
+                Toggle("key.snow", isOn: $snow)
+
+                let weekOfYear = Calendar.current.component(.weekOfYear, from: .now)
+                if snow, weekOfYear > 2, weekOfYear < 51 {
+                    Toggle("key.forceSnow", isOn: $forceSnow)
+                }
+            } header: {
+                Text("key.settings.section.seasonal")
+            } footer: {
+                Text("key.settings.seasonal.footer")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped).settingsTabFrame()
+        .task(id: host) {
+            hostValid = nil
+            guard !host.isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut) {
+                hostValid = host.isValidHost && host != mirror.host()
+            }
+        }
+        .onChange(of: mirror) {
+            host = ""
+        }
+    }
+
+    private func applyMirror() {
+        var urlComponents = URLComponents()
+        urlComponents.scheme = "https"
+        urlComponents.host = host
+        urlComponents.path = "/"
+        if let newMirror = urlComponents.url {
+            cookiesManager.setMirror(newMirror)
+        }
+        withAnimation(.easeInOut) { hostValid = nil }
+    }
+}
+
+// MARK: - Playback
+
+private struct PlaybackSettingsTab: View {
     @Default(.playerFullscreen) private var playerFullscreen
     @Default(.hideMainWindow) private var hideMainWindow
     @Default(.defaultQuality) private var defaultQuality
     @Default(.spatialAudio) private var spatialAudio
-    @Default(.theme) private var theme
-    @Default(.maxConcurrentDownloads) private var maxConcurrentDownloads
-    @Default(.cache) private var cache
-    @Default(.snow) private var snow
-    @Default(.forceSnow) private var forceSnow
 
+    var body: some View {
+        Form {
+            Section("key.settings.section.window") {
+                Toggle("key.playerFullscreen", isOn: $playerFullscreen)
+                Toggle("key.hideMainWindow", isOn: $hideMainWindow)
+            }
+
+            Section("key.settings.section.quality") {
+                Picker("key.defaultQuality", selection: $defaultQuality) {
+                    ForEach(DefaultQuality.allCases) { quality in
+                        Text(quality.localizedKey).tag(quality)
+                    }
+                }
+
+                Picker("key.spatialAudio", selection: $spatialAudio) {
+                    ForEach(SpatialAudio.allCases) { format in
+                        Text(format.localizedKey).tag(format)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped).settingsTabFrame()
+    }
+}
+
+// MARK: - Downloads
+
+private struct DownloadsSettingsTab: View {
+    @Default(.maxConcurrentDownloads) private var maxConcurrentDownloads
     @Environment(Downloader.self) private var downloader
-    @Environment(CookiesManager.self) private var cookiesManager
+
+    var body: some View {
+        Form {
+            Section("key.settings.section.limits") {
+                LabeledContent {
+                    HStack(spacing: 8) {
+                        Slider(
+                            value: Binding {
+                                Double(maxConcurrentDownloads)
+                            } set: { value in
+                                maxConcurrentDownloads = Int(value)
+                            },
+                            in: 1 ... 10,
+                            step: 1,
+                        ) {
+                            Text("key.maxConcurrentDownloads-\(maxConcurrentDownloads)")
+                        } minimumValueLabel: {
+                            Text(verbatim: "1")
+                        } maximumValueLabel: {
+                            Text(verbatim: "10")
+                        } onEditingChanged: { isEditing in
+                            if !isEditing {
+                                downloader.maxConcurrentDownloadsChange()
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(minWidth: 220)
+
+                        Text(verbatim: "\(maxConcurrentDownloads)")
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(maxConcurrentDownloads)))
+                            .animation(.easeInOut, value: maxConcurrentDownloads)
+                            .frame(minWidth: 24, alignment: .trailing)
+                    }
+                } label: {
+                    Text("key.maxConcurrentDownloads-\(maxConcurrentDownloads)")
+                }
+            }
+        }
+        .formStyle(.grouped).settingsTabFrame()
+    }
+}
+
+// MARK: - Storage
+
+private struct StorageSettingsTab: View {
+    @Default(.cache) private var cache
+    @Default(.isLoggedIn) private var isLoggedIn
 
     @Environment(\.modelContext) private var modelContext
 
     @Query(animation: .easeInOut) private var playerPositions: [PlayerPosition]
     @Query(animation: .easeInOut) private var selectPositions: [SelectPosition]
 
-    @State private var host: String = ""
-    @State private var hostValid: Bool?
-    @State private var hostCheck: DispatchWorkItem?
+    var body: some View {
+        Form {
+            Section("key.settings.section.cache") {
+                Picker("key.cache", selection: $cache) {
+                    ForEach(Cache.allCases) { cache in
+                        Text(cache.localizedKey).tag(cache)
+                    }
+                }
+                .onChange(of: cache) { applyCache(cache) }
+            }
 
+            Section("key.settings.section.watchHistory") {
+                LabeledContent {
+                    Button(role: .destructive) {
+                        for position in playerPositions {
+                            modelContext.delete(position)
+                        }
+                    } label: {
+                        Text("key.settings.clear")
+                    }
+                    .disabled(playerPositions.isEmpty)
+                } label: {
+                    Text("key.playerPositions-\(playerPositions.count)")
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(playerPositions.count)))
+                }
+
+                if !isLoggedIn {
+                    LabeledContent {
+                        Button(role: .destructive) {
+                            for position in selectPositions {
+                                modelContext.delete(position)
+                            }
+                        } label: {
+                            Text("key.settings.clear")
+                        }
+                        .disabled(selectPositions.isEmpty)
+                    } label: {
+                        Text("key.selectPositions-\(selectPositions.count)")
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(selectPositions.count)))
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped).settingsTabFrame()
+    }
+
+    private func applyCache(_ cache: Cache) {
+        switch cache {
+        case .off:
+            ImageCache.default.clearCache()
+            ImageCache.default.memoryStorage.config.expiration = .expired
+            ImageCache.default.diskStorage.config.expiration = .expired
+        case .memory:
+            ImageCache.default.clearDiskCache()
+            ImageCache.default.memoryStorage.config.expiration = .seconds(300)
+            ImageCache.default.diskStorage.config.expiration = .expired
+        case .disk:
+            ImageCache.default.clearMemoryCache()
+            ImageCache.default.memoryStorage.config.expiration = .expired
+            ImageCache.default.diskStorage.config.expiration = .days(7)
+        case .all:
+            ImageCache.default.memoryStorage.config.expiration = .seconds(300)
+            ImageCache.default.diskStorage.config.expiration = .days(7)
+        }
+    }
+}
+
+// MARK: - Updates
+
+private struct UpdatesSettingsTab: View {
     private let updater: SPUUpdater
 
     @State private var automaticallyChecksForUpdates: Bool
@@ -44,403 +336,30 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .center, spacing: 10) {
-                HStack(alignment: .center, spacing: 8) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.mirror")
-
-                        Group {
-                            if let currentHost = mirror.host() {
-                                TextField("key.mirror", text: $host, prompt: Text(currentHost))
-                            } else {
-                                TextField("key.mirror", text: $host)
-                            }
-                        }
-                        .textFieldStyle(.plain)
-                        .multilineTextAlignment(.trailing)
-                        .autocorrectionDisabled()
-                        .onChange(of: host) {
-                            withAnimation(.easeInOut) {
-                                hostValid = nil
-                            }
-
-                            hostCheck?.cancel()
-
-                            if !host.isEmpty {
-                                hostCheck = DispatchWorkItem {
-                                    withAnimation(.easeInOut) {
-                                        hostValid = host.isValidHost && host != mirror.host()
-                                    }
-                                }
-
-                                if let hostCheck {
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: hostCheck)
-                                }
-                            }
-                        }
-
-                        if !_mirror.isDefaultValue {
-                            Button {
-                                cookiesManager.setMirror(_mirror.defaultValue)
-
-                                hostValid = nil
-                                hostCheck?.cancel()
-                            } label: {
-                                Image(systemName: "gobackward")
-                            }
-                            .buttonStyle(.accessoryBar)
-                        }
-                    }
-                    .padding(.horizontal, 15)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.quinary, in: .rect(cornerRadius: 6))
-                    .overlay(.tertiary, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-
-                    if hostValid == true {
-                        Button {
-                            var urlComponents = URLComponents()
-                            urlComponents.scheme = "https"
-                            urlComponents.host = host
-                            urlComponents.path = "/"
-                            urlComponents.port = nil
-                            urlComponents.query = nil
-                            urlComponents.fragment = nil
-                            urlComponents.user = nil
-                            urlComponents.password = nil
-
-                            if let newMirror = urlComponents.url {
-                                cookiesManager.setMirror(newMirror)
-                            }
-
-                            withAnimation(.easeInOut) {
-                                hostValid = nil
-                            }
-
-                            hostCheck?.cancel()
-                        } label: {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(Color.accentColor)
-                                .bold()
-                                .imageFill(1)
-                                .contentShape(.rect(cornerRadius: 6))
-                                .overlay(Color.accentColor, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .frame(height: 40)
-
-                VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.theme")
-
-                        Spacer()
-
-                        Picker("key.theme", selection: $theme) {
-                            ForEach(Theme.allCases) { theme in
-                                Text(theme.localizedKey)
-                                    .tag(theme)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                    }
-                    .frame(height: 40)
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.playerFullscreen")
-
-                        Spacer()
-
-                        Toggle("key.playerFullscreen", isOn: $playerFullscreen)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-                    .frame(height: 40)
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.hideMainWindow")
-
-                        Spacer()
-
-                        Toggle("key.hideMainWindow", isOn: $hideMainWindow)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-                    .frame(height: 40)
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.spatialAudio")
-
-                        Spacer()
-
-                        Picker("key.spatialAudio", selection: $spatialAudio) {
-                            ForEach(SpatialAudio.allCases) { format in
-                                Text(format.localizedKey)
-                                    .tag(format)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                    }
-                    .frame(height: 40)
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.defaultQuality")
-
-                        Spacer()
-
-                        Picker("key.defaultQuality", selection: $defaultQuality) {
-                            ForEach(DefaultQuality.allCases) { quality in
-                                Text(quality.localizedKey)
-                                    .tag(quality)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                    }
-                    .frame(height: 40)
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.maxConcurrentDownloads-\(maxConcurrentDownloads)")
-                            .monospacedDigit()
-                            .contentTransition(.numericText(value: Double(maxConcurrentDownloads)))
-                            .animation(.easeInOut, value: maxConcurrentDownloads)
-
-                        Spacer()
-
-                        Slider(value: Binding { Double(maxConcurrentDownloads) } set: { value in maxConcurrentDownloads = Int(value) }, in: 1 ... 10, step: 1) {
-                            Text("key.maxConcurrentDownloads-\(maxConcurrentDownloads)")
-                        } minimumValueLabel: {
-                            Text(verbatim: "1")
-                        } maximumValueLabel: {
-                            Text(verbatim: "10")
-                        } onEditingChanged: { isEditing in
-                            if !isEditing {
-                                downloader.maxConcurrentDownloadsChange()
-                            }
-                        }
-                        .labelsHidden()
-                        .controlSize(.large)
-                    }
-                    .frame(height: 40)
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.playerPositions-\(playerPositions.count)")
-                            .monospacedDigit()
-                            .contentTransition(.numericText(value: Double(playerPositions.count)))
-
-                        Spacer()
-
-                        Button {
-                            for position in playerPositions {
-                                modelContext.delete(position)
-                            }
-                        } label: {
-                            Image(systemName: "trash")
-                                .foregroundStyle(Color.accentColor)
-                                .bold()
-                                .imageFill(1)
-                                .frame(height: 30)
-                                .contentShape(.rect(cornerRadius: 6))
-                                .overlay(Color.accentColor, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(playerPositions.isEmpty)
-                    }
-                    .frame(height: 40)
-
-                    if !isLoggedIn {
-                        Divider()
-
-                        HStack(alignment: .center, spacing: 8) {
-                            Text("key.selectPositions-\(selectPositions.count)")
-                                .monospacedDigit()
-                                .contentTransition(.numericText(value: Double(selectPositions.count)))
-
-                            Spacer()
-
-                            Button {
-                                for position in selectPositions {
-                                    modelContext.delete(position)
-                                }
-                            } label: {
-                                Image(systemName: "trash")
-                                    .foregroundStyle(Color.accentColor)
-                                    .bold()
-                                    .imageFill(1)
-                                    .frame(height: 30)
-                                    .contentShape(.rect(cornerRadius: 6))
-                                    .overlay(Color.accentColor, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(selectPositions.isEmpty)
-                        }
-                        .frame(height: 40)
-                    }
-
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.cache")
-
-                        Spacer()
-
-                        Picker("key.cache", selection: $cache) {
-                            ForEach(Cache.allCases) { cache in
-                                Text(cache.localizedKey)
-                                    .tag(cache)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                    }
-                    .frame(height: 40)
-                    .onChange(of: cache) {
-                        switch cache {
-                        case .off:
-                            ImageCache.default.clearCache()
-
-                            ImageCache.default.memoryStorage.config.expiration = .expired
-                            ImageCache.default.diskStorage.config.expiration = .expired
-                        case .memory:
-                            ImageCache.default.clearDiskCache()
-
-                            ImageCache.default.memoryStorage.config.expiration = .seconds(300)
-                            ImageCache.default.diskStorage.config.expiration = .expired
-                        case .disk:
-                            ImageCache.default.clearMemoryCache()
-
-                            ImageCache.default.memoryStorage.config.expiration = .expired
-                            ImageCache.default.diskStorage.config.expiration = .days(7)
-                        case .all:
-                            ImageCache.default.memoryStorage.config.expiration = .seconds(300)
-                            ImageCache.default.diskStorage.config.expiration = .days(7)
-                        }
-                    }
-                }
-                .padding(.horizontal, 15)
-                .background(.quinary, in: .rect(cornerRadius: 6))
-                .overlay(.tertiary, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-
-                VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.snow")
-
-                        Spacer()
-
-                        Toggle("key.snow", isOn: $snow)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-                    .frame(height: 40)
-
-                    let weekOfYear = Calendar.current.component(.weekOfYear, from: .now)
-
-                    if snow, weekOfYear > 2, weekOfYear < 51 {
-                        Divider()
-
-                        HStack(alignment: .center, spacing: 8) {
-                            Text("key.forceSnow")
-
-                            Spacer()
-
-                            Toggle("key.forceSnow", isOn: $forceSnow)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                        }
-                        .frame(height: 40)
-                    }
-                }
-                .padding(.horizontal, 15)
-                .background(.quinary, in: .rect(cornerRadius: 6))
-                .overlay(.tertiary, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-
-                VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.autoCheckUpdates")
-
-                        Spacer()
-
-                        Toggle("key.autoCheckUpdates", isOn: $automaticallyChecksForUpdates)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-                    .frame(height: 40)
+        Form {
+            Section("key.settings.section.checking") {
+                Toggle("key.autoCheckUpdates", isOn: $automaticallyChecksForUpdates)
                     .onChange(of: automaticallyChecksForUpdates) {
                         updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
                     }
 
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.autoDownloadUpdates")
-
-                        Spacer()
-
-                        Toggle("key.autoDownloadUpdates", isOn: $automaticallyDownloadsUpdates)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-                    .frame(height: 40)
+                Toggle("key.autoDownloadUpdates", isOn: $automaticallyDownloadsUpdates)
                     .disabled(!automaticallyChecksForUpdates)
                     .onChange(of: automaticallyDownloadsUpdates) {
                         updater.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
                     }
 
-                    Divider()
-
-                    HStack(alignment: .center, spacing: 8) {
-                        Text("key.updateCheckInterval")
-
-                        Spacer()
-
-                        Picker("key.updateCheckInterval", selection: $updateCheckInterval) {
-                            ForEach(UpdateInterval.allCases) { interval in
-                                Text(interval.localizedKey)
-                                    .tag(TimeInterval(interval.rawValue))
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                    }
-                    .frame(height: 40)
-                    .disabled(!automaticallyChecksForUpdates)
-                    .onChange(of: updateCheckInterval) {
-                        updater.updateCheckInterval = updateCheckInterval
+                Picker("key.updateCheckInterval", selection: $updateCheckInterval) {
+                    ForEach(UpdateInterval.allCases) { interval in
+                        Text(interval.localizedKey).tag(TimeInterval(interval.rawValue))
                     }
                 }
-                .padding(.horizontal, 15)
-                .background(.quinary, in: .rect(cornerRadius: 6))
-                .overlay(.tertiary, in: .rect(cornerRadius: 6).stroke(lineWidth: 1))
-            }
-            .padding(25)
-            .background(.background)
-            .onChange(of: mirror) {
-                host = ""
+                .disabled(!automaticallyChecksForUpdates)
+                .onChange(of: updateCheckInterval) {
+                    updater.updateCheckInterval = updateCheckInterval
+                }
             }
         }
-        .scrollIndicators(.visible, axes: .vertical)
-        .viewModifier { view in
-            if #available(macOS 26, *) {
-                view.scrollEdgeEffectStyle(.soft, for: .all)
-            } else {
-                view
-            }
-        }
-        .frame(minHeight: 400, maxHeight: 500)
+        .formStyle(.grouped).settingsTabFrame()
     }
 }

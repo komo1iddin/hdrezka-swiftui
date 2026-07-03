@@ -220,7 +220,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "CRASHLYTICS_CMD=\"${BUILD_DIR%Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n\nif test -f \"$CRASHLYTICS_CMD\" 2>&1\nthen\n    \"$CRASHLYTICS_CMD\"\nelse\n    echo \"warning: Firebase not installed, download from https://github.com/firebase/firebase-ios-sdk\"\nfi\n";
+			shellScript = "CRASHLYTICS_CMD=\"${BUILD_DIR%Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nGOOGLE_PLIST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\n\nif [ ! -f \"$GOOGLE_PLIST\" ]; then\n    echo \"warning: GoogleService-Info.plist not found in bundle — skipping Crashlytics dSYM upload\"\n    exit 0\nfi\n\nif test -f \"$CRASHLYTICS_CMD\" 2>&1\nthen\n    \"$CRASHLYTICS_CMD\"\nelse\n    echo \"warning: Firebase not installed, download from https://github.com/firebase/firebase-ios-sdk\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -386,7 +386,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = 68ZUK4XR7F;
+				DEVELOPMENT_TEAM = 2DQJ3SL785;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;

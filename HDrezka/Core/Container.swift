@@ -12,9 +12,11 @@ extension Container {
 extension Container {
     var session: Factory<Session> {
         self {
-            Session(
-                rootQueue: .main,
+            let rootQueue = DispatchQueue(label: "org.hdrezka.session.root", qos: .userInitiated)
+            return Session(
+                rootQueue: rootQueue,
                 startRequestsImmediately: false,
+                serializationQueue: DispatchQueue(label: "org.hdrezka.session.serialization", qos: .userInitiated, target: rootQueue),
                 interceptor: Interceptor(interceptors: [CustomInterceptor(), OfflineRetrier()]),
                 redirectHandler: .modify { task, request, _ in
                     var newRequest = task.originalRequest ?? task.currentRequest ?? request

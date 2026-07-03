@@ -5,18 +5,51 @@ import SwiftUI
 class AppState {
     @ObservationIgnored static let shared = AppState()
 
-    var isSignInPresented = false
-    var isSignUpPresented = false
-    var isRestorePresented = false
+    var activeSheet: ActiveSheet?
+
+    var isSignInPresented: Bool {
+        get { activeSheet == .signIn }
+        set { setSheet(.signIn, to: newValue) }
+    }
+
+    var isSignUpPresented: Bool {
+        get { activeSheet == .signUp }
+        set { setSheet(.signUp, to: newValue) }
+    }
+
+    var isRestorePresented: Bool {
+        get { activeSheet == .restore }
+        set { setSheet(.restore, to: newValue) }
+    }
+
+    var commentsRulesPresented: Bool {
+        get { activeSheet == .commentsRules }
+        set { setSheet(.commentsRules, to: newValue) }
+    }
+
     var isSignOutPresented = false
-
-    var commentsRulesPresented = false
-
     var isPremiumPresented = false
 
     var selectedTab: Tabs = .home
 
     var window: NSWindow?
+
+    private func setSheet(_ sheet: ActiveSheet, to isPresented: Bool) {
+        if isPresented {
+            activeSheet = sheet
+        } else if activeSheet == sheet {
+            activeSheet = nil
+        }
+    }
+}
+
+enum ActiveSheet: Identifiable, Hashable {
+    case signIn
+    case signUp
+    case restore
+    case commentsRules
+
+    var id: Self { self }
 }
 
 enum Tabs: Hashable, Identifiable, CaseIterable, View {

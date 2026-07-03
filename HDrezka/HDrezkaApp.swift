@@ -23,21 +23,32 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         UNUserNotificationCenter.current().delegate = self
 
-        NSWindow.allowsAutomaticWindowTabbing = false
-
         UserDefaults.standard.register(
             defaults: ["NSApplicationCrashOnExceptions": true],
         )
 
-        FirebaseApp.configure()
-        Crashlytics.crashlytics().setUserID(Const.deviceUUID)
-        Analytics.setUserID(Const.deviceUUID)
+        if Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil,
+           let appID = Bundle.main.object(forInfoDictionaryKey: "GOOGLE_APP_ID") as? String ?? readGoogleAppID(),
+           !appID.hasPrefix("1:000000000000")
+        {
+            FirebaseApp.configure()
+            Crashlytics.crashlytics().setUserID(Const.deviceUUID)
+            Analytics.setUserID(Const.deviceUUID)
 
-        #if DEBUG
-            Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
-            FirebaseConfiguration.shared.setLoggerLevel(.min)
-            Analytics.setAnalyticsCollectionEnabled(false)
-        #endif
+            #if DEBUG
+                Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
+                FirebaseConfiguration.shared.setLoggerLevel(.min)
+                Analytics.setAnalyticsCollectionEnabled(false)
+            #endif
+        }
+    }
+
+    private func readGoogleAppID() -> String? {
+        guard let url = Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist"),
+              let data = try? Data(contentsOf: url),
+              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return nil }
+        return dict["GOOGLE_APP_ID"] as? String
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
@@ -162,11 +173,13 @@ struct HDrezkaApp: App {
                 .environment(cookiesManager)
                 .background(WindowAccessor(window: $appState.window))
                 .preferredColorScheme(theme.scheme)
+                .task(id: theme) {
+                    NSApp.appearance = theme.nsAppearance
+                }
         }
         .modelContainer(modelContainer)
         .windowResizability(.contentMinSize)
         .defaultPosition(.center)
-        .restorationBehavior(.disabled)
         .commands(content: customCommands)
         .commands(content: removed)
 
@@ -218,7 +231,7 @@ struct HDrezkaApp: App {
                 .analyticsScreen(name: "settings", class: "SettingsView")
         }
         .modelContainer(modelContainer)
-        .windowResizability(.contentMinSize)
+        .windowResizability(.contentSize)
         .defaultPosition(.center)
         .restorationBehavior(.disabled)
         .commands(content: customCommands)

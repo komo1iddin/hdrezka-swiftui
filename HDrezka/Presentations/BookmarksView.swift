@@ -38,7 +38,9 @@ struct BookmarksView: View {
                                     Text("key.rename")
                                 }
 
-                                Button {
+                                Divider()
+
+                                Button(role: .destructive) {
                                     viewModel.deleteBookmarksCategory(bookmark: bookmark)
                                 } label: {
                                     Text("key.delete")

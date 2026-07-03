@@ -27,6 +27,6 @@ extension Defaults.Keys {
     static let deviceUUID = Key<String?>("device_uuid", default: nil)
     static let isFirstLaunch = Key<Bool>("is_first_launch", default: true)
 
-    static let snow = Key<Bool>("snow", default: true)
+    static let snow = Key<Bool>("snow", default: false)
     static let forceSnow = Key<Bool>("force_snow", default: false)
 }

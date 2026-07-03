@@ -25,7 +25,7 @@ struct ContentView: View {
     @State private var error: Error?
     @State private var isErrorPresented: Bool = false
 
-    @State private var subscriptions: Set<AnyCancellable> = []
+    @State private var signOutSubscriptions: Set<AnyCancellable> = []
 
     var body: some View {
         @Bindable var appState = appState
@@ -124,27 +124,25 @@ struct ContentView: View {
             .padding(.vertical, 5)
         }
         .frame(minWidth: 1100, minHeight: 600)
-        .onAppear {
-            getVersionUseCase()
-                .receive(on: DispatchQueue.main)
-                .sink { _ in } receiveValue: { version in
+        .task {
+            do {
+                for try await version in getVersionUseCase().values {
                     lastHdrezkaAppVersion = version
                 }
-                .store(in: &subscriptions)
+            } catch {}
         }
         .onChange(of: isLoggedIn) {
             if !isLoggedIn, appState.selectedTab.needAccount {
                 appState.selectedTab = .home
             }
         }
-        .sheet(isPresented: $appState.isSignInPresented) {
-            SignInSheetView()
-        }
-        .sheet(isPresented: $appState.isSignUpPresented) {
-            SignUpSheetView()
-        }
-        .sheet(isPresented: $appState.isRestorePresented) {
-            RestoreSheetView()
+        .sheet(item: $appState.activeSheet) { sheet in
+            switch sheet {
+            case .signIn:       SignInSheetView()
+            case .signUp:       SignUpSheetView()
+            case .restore:      RestoreSheetView()
+            case .commentsRules: CommentsRulesSheetView()
+            }
         }
         .confirmationDialog("key.sign_out.label", isPresented: $appState.isSignOutPresented) {
             Button(role: .destructive) {
@@ -158,14 +156,13 @@ struct ContentView: View {
                     } receiveValue: { success in
                         isErrorPresented = !success
                     }
-                    .store(in: &subscriptions)
+                    .store(in: &signOutSubscriptions)
             } label: {
                 Text("key.yes")
             }
         } message: {
             Text("key.sign_out.q")
         }
-        .dialogSeverity(.critical)
         .alert("key.ops", isPresented: $isErrorPresented) {
             Button(role: .cancel) {} label: {
                 Text("key.ok")
@@ -179,9 +176,6 @@ struct ContentView: View {
             Link("key.buy", destination: (!_mirror.isDefaultValue ? mirror : Const.redirectMirror).appending(path: "payments", directoryHint: .notDirectory))
         } message: {
             Text("key.premium.description")
-        }
-        .sheet(isPresented: $appState.commentsRulesPresented) {
-            CommentsRulesSheetView()
         }
         .alert("key.disclaimer", isPresented: $isFirstLaunch) {
             Link(destination: (!_mirror.isDefaultValue ? mirror : Const.redirectMirror).appending(path: "rules/", directoryHint: .notDirectory)) {
